@@ -1,7 +1,7 @@
-streamlit
-pandas
-numpy
-joblib
-huggingface_hub
+streamlit>=1.35,<2
+pandas>=2.0,<3
+numpy<3
+joblib>=1.3
+huggingface_hub>=0.23
 scikit-learn==1.6.1
 xgboost==3.4.1

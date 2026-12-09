@@ -1,0 +1,1 @@
+# Tourism Package Predictor deployment\n\nDeploy on Streamlit Community Cloud using the `main` branch and entry point `tourism_project/deployment/app.py`. The app loads its model from the public Hugging Face repository `rahulkarna/tourism-package-model`.\n

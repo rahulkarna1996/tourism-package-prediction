@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 import joblib
 import pandas as pd
@@ -5,19 +6,34 @@ import streamlit as st
 from huggingface_hub import hf_hub_download
 
 MODEL_REPO = "rahulkarna/tourism-package-model"
+APP_DIR = Path(__file__).resolve().parent
 
-st.set_page_config(page_title="Wellness Tourism Package Predictor", page_icon="✈️")
+st.set_page_config(page_title="Wellness Tourism Package Predictor", page_icon="✈️", layout="wide")
 
 @st.cache_resource
 def load_model():
-    return joblib.load(hf_hub_download(MODEL_REPO, "best_tourism_model.joblib"))
+    model_file = hf_hub_download(
+        repo_id=MODEL_REPO,
+        filename="best_tourism_model.joblib"
+    )
+    return joblib.load(model_file)
 
-model = load_model()
-with open("choices.json") as f:
-    choices = json.load(f)
+@st.cache_data
+def load_choices():
+    with open(APP_DIR / "choices.json", encoding="utf-8") as f:
+        return json.load(f)
+
+try:
+    model = load_model()
+    choices = load_choices()
+except Exception as exc:
+    st.error("The application could not load its model or category choices.")
+    st.caption("Check that the Hugging Face model repository is public and that choices.json is present beside app.py.")
+    st.exception(exc)
+    st.stop()
 
 st.title("✈️ Visit with Us: Wellness Package Prediction")
-st.write("Enter the customer and pitch details to predict whether the customer will buy the Wellness Tourism Package.")
+st.write("Enter the customer and pitch details to estimate the likelihood of purchasing the Wellness Tourism Package.")
 
 c1, c2 = st.columns(2)
 with c1:
@@ -41,7 +57,7 @@ with c2:
     followups = st.number_input("Number of Follow-ups", 0, 10, 3)
     duration = st.number_input("Duration of Pitch (minutes)", 0, 120, 15)
 
-if st.button("Predict"):
+if st.button("Predict", type="primary"):
     row = pd.DataFrame([{
         "Age": age, "TypeofContact": contact, "CityTier": city_tier, "Occupation": occupation,
         "Gender": gender, "NumberOfPersonVisiting": persons, "PreferredPropertyStar": star,
@@ -50,8 +66,9 @@ if st.button("Predict"):
         "Designation": designation, "MonthlyIncome": income, "PitchSatisfactionScore": satisfaction,
         "ProductPitched": product, "NumberOfFollowups": followups, "DurationOfPitch": duration,
     }])
-    prob = float(model.predict_proba(row)[0, 1])
-    if prob >= 0.5:
-        st.success(f"Likely to purchase the Wellness Package (probability {prob:.1%})")
+    probability = float(model.predict_proba(row)[0, 1])
+    st.metric("Purchase probability", f"{probability:.1%}")
+    if probability >= 0.5:
+        st.success("Likely to purchase the Wellness Tourism Package.")
     else:
-        st.warning(f"Unlikely to purchase the Wellness Package (probability {prob:.1%})")
+        st.warning("Unlikely to purchase the Wellness Tourism Package.")
