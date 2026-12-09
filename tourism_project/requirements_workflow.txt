@@ -4,4 +4,4 @@ joblib
 mlflow
 huggingface_hub
 scikit-learn==1.6.1
-xgboost==3.4.1
+xgboost==3.2.0
