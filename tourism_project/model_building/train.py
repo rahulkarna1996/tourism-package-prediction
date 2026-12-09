@@ -63,7 +63,7 @@ def metrics(model, X, y, prefix):
 mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
 mlflow.set_experiment("tourism-package-prediction")
 
-results, best = [], {"f1": -1}
+results, best = [], {"cv_f1": -1}
 with mlflow.start_run(run_name="model_comparison"):
     for name, (clf, grid) in models.items():
         pipe = Pipeline([("prep", preprocessor), ("clf", clf)])
@@ -85,11 +85,11 @@ with mlflow.start_run(run_name="model_comparison"):
             results.append(row)
             print(f"{name}: CV F1={row['cv_f1']:.3f} | test F1={row['test_f1']:.3f} | "
                   f"test recall={row['test_recall']:.3f} | test ROC-AUC={row['test_roc_auc']:.3f}")
-            if row["test_f1"] > best["f1"]:
-                best = {"f1": row["test_f1"], "name": name, "model": m}
+            if row["cv_f1"] > best["cv_f1"]:
+                best = {"cv_f1": row["cv_f1"], "test_f1": row["test_f1"], "name": name, "model": m}
     mlflow.log_param("best_model", best["name"])
 
-print(f"\nBest model: {best['name']} (test F1 = {best['f1']:.3f})")
+print("\nBest model selected by CV F1: {} (CV F1 = {:.3f}; holdout test F1 = {:.3f})".format(best["name"], best["cv_f1"], best["test_f1"]))
 print("\nTrain report:\n", classification_report(y_train, best["model"].predict(X_train)))
 print("Test report:\n", classification_report(y_test, best["model"].predict(X_test)))
 
